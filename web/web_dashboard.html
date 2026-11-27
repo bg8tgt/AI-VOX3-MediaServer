@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI-VOX3 流媒体服务器 v10.3 · WEB 管理</title>
+<style>
+/* v11 科技感升级：深空蓝底 + 霓虹青强调 + 赛博紫辅助。所有色值集中于 :root，
+   改这里即可全局生效；下方选择器只引用变量，不动结构与交互。 */
+:root{--bg:#050b16;--card:rgba(11,32,58,.82);--line:#21406b;--cy:#3ddcff;--gr:#4ade80;--rd:#fb7185;--am:#fbbf24;--fg:#e6f0fa;--mut:#8fa8c4;--pu:#a78bfa;--glow:rgba(61,220,255,.35)}
+*{box-sizing:border-box}
+/* 细微网格 + 顶部辉光背景，营造科技控制台氛围（纯 CSS，无外链图片）。 */
+body{font-family:"Microsoft YaHei UI",system-ui,sans-serif;color:var(--fg);min-height:100vh;padding:10px 14px;margin:0;font-size:13px;
+  background-color:var(--bg);
+  background-image:linear-gradient(rgba(33,64,107,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(33,64,107,.16) 1px,transparent 1px),radial-gradient(ellipse at 50% -10%,rgba(61,220,255,.10),transparent 60%);
+  background-size:44px 44px,44px 44px,100% 100%;background-attachment:fixed}
+.header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:12px;position:relative}
+.header:after{content:"";position:absolute;left:0;bottom:-1px;width:180px;height:2px;background:linear-gradient(90deg,var(--cy),transparent);box-shadow:0 0 10px var(--glow)}
+.header h1{font-size:17px;color:var(--cy);margin:0;letter-spacing:1px;text-shadow:0 0 14px var(--glow)}
+.badge{font-size:11px;color:var(--gr);border:1px solid #1d7d5a;border-radius:10px;padding:2px 9px;background:rgba(30,120,80,.2);box-shadow:0 0 10px rgba(74,222,128,.25)}
+.hint{font-size:11px;color:var(--mut)}
+.spacer{flex:1}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:12px;padding-bottom:6px}
+.tabs button{background:#0a2542;color:var(--mut);border:1px solid var(--line);border-radius:4px 4px 0 0;padding:7px 13px;cursor:pointer;font-size:13px;font-family:inherit}
+.tabs button.on{background:linear-gradient(180deg,#0b6e8a,#084a63);color:#eafaff;border-color:var(--cy);font-weight:600;box-shadow:0 0 12px var(--glow),inset 0 -2px 0 var(--cy)}
+.tabs button:hover{background:#155694;color:#fff}
+.sec{display:none}.sec.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px;position:relative;box-shadow:0 2px 14px rgba(0,0,0,.25),inset 0 1px 0 rgba(61,220,255,.08);transition:border-color .18s,box-shadow .18s}
+.card:hover{border-color:rgba(61,220,255,.45);box-shadow:0 2px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(61,220,255,.16)}
+.card h3{font-size:13px;color:var(--cy);font-weight:600;letter-spacing:1px;margin:0 0 10px;padding-left:9px;border-left:3px solid var(--cy);text-shadow:0 0 10px var(--glow)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.kpi{text-align:center;padding:10px 5px;background:radial-gradient(ellipse at 50% 0,rgba(30,120,200,.25),transparent 70%);border:1px solid #17466f;border-radius:4px}
+.kpi .num{font-size:27px;font-family:Consolas,monospace;font-weight:700;color:var(--rd);text-shadow:0 0 12px rgba(255,80,100,.5)}
+.kpi .num.cy{color:var(--cy);text-shadow:0 0 12px rgba(60,210,255,.5)}
+.kpi .num.gr{color:var(--gr);text-shadow:0 0 12px rgba(70,240,160,.5)}
+.kpi .lbl{font-size:11px;color:var(--mut);margin-top:3px}
+table{width:100%;border-collapse:collapse;font-size:12px;font-family:Consolas,"Microsoft YaHei UI",monospace}
+th,td{border:1px solid #17466f;padding:5px 7px;text-align:center;word-break:break-all}
+th{background:#0e3a68;color:#8fd0ff;font-weight:500;position:sticky;top:0}
+tr:nth-child(even) td{background:rgba(10,37,66,.4)}
+.tblwrap{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:4px}
+button.act,.btn{background:linear-gradient(180deg,#0b6e8a,#085b73);color:#eafaff;border:1px solid var(--cy);border-radius:4px;padding:5px 11px;cursor:pointer;font-family:inherit;font-size:12px;margin:2px;transition:box-shadow .15s,transform .1s}
+button.act:hover,.btn:hover{background:#0891b2;box-shadow:0 0 12px var(--glow)}
+button.act:active,.btn:active{transform:translateY(1px)}
+button.danger{background:#7f1d1d;border-color:var(--rd)}
+button.danger:hover{background:#991b1b}
+button.ok{background:#166534;border-color:var(--gr)}
+input,select,textarea{background:#071a30;color:var(--fg);border:1px solid var(--line);border-radius:3px;padding:5px 7px;font-family:inherit;font-size:12px}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.bar{height:11px;background:#0a2542;border-radius:6px;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#0e7490,#4fe0ff)}
+pre{background:#07142a;color:var(--cy);padding:12px;border:1px solid var(--line);border-radius:4px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:520px;min-height:80px}
+.muted{color:var(--mut)}.green{color:var(--gr)}.red{color:var(--rd)}.amber{color:var(--am)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.dot.on{background:var(--gr);box-shadow:0 0 8px var(--gr)}
+.dot.off{background:#475569}
+/* 弹窗 */
+.mask{display:none;position:fixed;inset:0;background:rgba(2,8,18,.78);z-index:50;align-items:center;justify-content:center;padding:16px}
+.mask.on{display:flex}
+.dlg{background:#0a1c33;border:1px solid var(--cy);border-radius:8px;min-width:420px;max-width:640px;max-height:90vh;overflow:auto;box-shadow:0 0 40px rgba(61,220,255,.28),inset 0 1px 0 rgba(61,220,255,.15)}
+.dlg h3{margin:0;padding:12px 16px;background:linear-gradient(90deg,#0e3a68,#0a2b52);color:var(--cy);font-size:14px;border-bottom:1px solid var(--line);text-shadow:0 0 10px var(--glow)}
+.dlg .body{padding:14px 16px}
+.dlg .frow{display:grid;grid-template-columns:130px 1fr;gap:9px;align-items:center;margin-bottom:8px}
+.dlg .frow label{font-size:12px;color:var(--mut);text-align:right}
+.dlg .frow input,.dlg .frow select{width:100%}
+.dlg .foot{padding:10px 16px;border-top:1px solid var(--line);text-align:right}
+.chks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chks label{font-size:12px;color:var(--fg);white-space:nowrap}
+.chks input{width:auto;margin-right:4px}
+.scene-item{padding:8px 10px;border:1px solid var(--line);border-radius:4px;margin-bottom:6px;cursor:pointer}
+.scene-item:hover,.scene-item.sel{background:#0e7490;border-color:var(--cy)}
+/* 专门播放器弹窗 */
+.playerstage{position:relative;background:#050a14;border:1px solid var(--line);border-radius:4px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.playerstage img{display:none;width:100%;max-height:58vh;object-fit:contain;background:#050a14}
+.playerstage>span{position:absolute;color:var(--cy);font-size:13px;pointer-events:none}
+.dlg .frow input[readonly]{color:var(--cy)}
+.recaddr{color:var(--gr);cursor:pointer;word-break:break-all}
+/* 矩阵预览监视 */
+.mxcell{position:relative;overflow:hidden;min-width:88px;height:52px}
+.cellmon{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover;display:none;background:#07142a}
+.monbadge{position:absolute;left:3px;top:2px;z-index:2;display:none;font-size:10px;color:var(--cy);background:rgba(2,8,18,.78);padding:0 4px;border-radius:3px}
+.mxlabel{position:relative;z-index:1;font-weight:600;text-shadow:0 1px 3px #000}
+.mxcell.mon .cellmon,.mxcell.mon .monbadge{display:block}
+.ctxmenu{position:fixed;display:none;z-index:80;background:#0a1c33;border:1px solid var(--cy);border-radius:4px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ctxmenu button{display:block;width:100%;text-align:left;background:transparent;color:var(--fg);border:0;padding:7px 12px;cursor:pointer;font-family:inherit;font-size:12px}
+.ctxmenu button:hover{background:#0e7490;color:#fff}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.tabs button{padding:6px 9px;font-size:12px}.dlg{min-width:0;width:100%}.dlg .frow{grid-template-columns:100px 1fr}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>◎ AI-VOX3 流转发服务器 · WEB 管理</h1>
+  <span class="badge">v10.3</span>
+  <span class="hint">与软件端功能一致 · 矩阵右键监视 · 内置专门播放器 · HTTP-TS 恒可用</span>
+  <span class="spacer"></span>
+  <span class="hint" id="connState">连接中…</span>
+</div>
+<div class="tabs" id="tabs">
+  <button class="on" data-sec="dashboard">① 统计大屏</button>
+  <button data-sec="sources">② 输入源</button>
+  <button data-sec="channels">③ 通道与输出</button>
+  <button data-sec="matrix">④ 转发矩阵</button>
+  <button data-sec="web">⑤ WEB 管理</button>
+  <button data-sec="addresses">⑥ 地址与拉流</button>
+  <button data-sec="system">⑦ 系统与日志</button>
+</div>
+
+<!-- ① 统计大屏 -->
+<div class="sec on" id="sec-dashboard">
+  <div class="card" style="margin-bottom:12px">
+    <h3>实时统计（与软件端顶部卡片同源）</h3>
+    <div class="row" id="kpiRow">
+      <div class="kpi"><div class="num" id="kChannels">0</div><div class="lbl">通道总数</div></div>
+      <div class="kpi"><div class="num gr" id="kRunning">0</div><div class="lbl">运行中</div></div>
+      <div class="kpi"><div class="num cy" id="kSources">0</div><div class="lbl">来源总数</div></div>
+      <div class="kpi"><div class="num gr" id="kOnline">0</div><div class="lbl">在线来源</div></div>
+      <div class="kpi"><div class="num" id="kBw">0</div><div class="lbl">带宽 Mbps</div></div>
+      <div class="kpi"><div class="num cy" id="kReaders">0</div><div class="lbl">观众数</div></div>
+      <div class="kpi"><div class="num gr" id="kMcast">0</div><div class="lbl">组播通道</div></div>
+      <div class="kpi"><div class="num cy" id="kUcast">0</div><div class="lbl">单播通道</div></div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>协议分布</h3><div id="protoList" class="muted">加载中…</div></div>
+    <div class="card"><h3>来源类型分布</h3><div id="srcDist" class="muted">加载中…</div></div>
+    <div class="card"><h3>流明细</h3><div class="tblwrap"><table id="streamTable"><thead><tr><th>通道</th><th>来源</th><th>状态</th><th>观众</th><th>速率</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+</div>
+
+<!-- ② 输入源 -->
+<div class="sec" id="sec-sources">
+  <div class="card">
+    <h3>来源池（7 类 · 可新增 / 编辑 / 删除 / 探测 / 一键建通道）</h3>
+    <div class="toolbar">
+      <button class="act" onclick="loadSources()">刷新</button>
+      <button class="ok" onclick="openSrcDlg()">＋ 新增来源</button>
+      <button class="btn" onclick="probeAll()">探测全部</button>
+      <span class="hint" id="srcCount"></span>
+    </div>
+    <div class="tblwrap"><table id="srcTable"><thead><tr><th>ID</th><th>名称</th><th>类型</th><th>格式</th><th>健康</th><th>引用通道</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- ③ 通道与输出 -->
+<div class="sec" id="sec-channels">
+  <div class="card">
+    <h3>通道与输出（组播 + 单播同步输出 · 可增删启停 / 编辑输出 / 场景向导）</h3>
+    <div class="toolbar">
+      <button class="act" onclick="loadChannels()">刷新</button>
+      <button class="ok" onclick="newChannel()">＋ 新增通道</button>
+      <button class="btn" onclick="openSceneDlg()">场景向导</button>
+      <button class="ok" onclick="allStart()">全部启动</button>
+      <button class="danger" onclick="allStop()">全部停止</button>
+      <span class="hint" id="chCount"></span>
+    </div>
+    <div class="tblwrap"><table id="chTable"><thead><tr><th>名称</th><th>app/stream</th><th>运行态</th><th>活动源</th><th>输出协议</th><th>带宽</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- ④ 转发矩阵 -->
+<div class="sec" id="sec-matrix">
+  <div class="card">
+    <h3>转发矩阵 / 预览监视（左键：绑定/解绑 · 右键：打开/关闭实时画面）</h3>
+    <div class="toolbar"><button class="act" onclick="loadMatrix()">刷新</button><span class="hint" id="mxHint"></span></div>
+    <div class="tblwrap"><table id="mxTable"><thead></thead><tbody></tbody></table></div>
+    <div class="toolbar" style="margin-top:10px">
+      <select id="foKey" style="min-width:180px"></select>
+      <button class="btn" onclick="failover()">主备切换（选中通道）</button>
+    </div>
+  </div>
+</div>
+<div class="ctxmenu" id="mxMenu"><button id="mxMonBtn" onclick="event.stopPropagation();mxMonitorToggle()">打开监视</button></div>
+
+<!-- ⑤ WEB 管理 -->
+<div class="sec" id="sec-web">
+  <div class="grid">
+    <div class="card">
+      <h3>HTTP 服务状态</h3>
+      <div id="webState" class="muted">读取中…</div>
+      <div class="toolbar" style="margin-top:8px">
+        <button class="btn" onclick="apiCall('getApiList')">刷新 API 列表</button>
+        <button class="btn" onclick="apiCall('version')">服务版本</button>
+      </div>
+      <div id="apiMeta" class="hint" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h3>REST API 清单（点击复制完整地址）</h3>
+      <div class="tblwrap" style="max-height:420px"><table id="apiTable"><thead><tr><th>#</th><th>接口路径</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ⑥ 地址与拉流 / 专门播放器 -->
+<div class="sec" id="sec-addresses">
+  <div class="card">
+    <h3>专门播放器与拉流地址</h3>
+    <div class="toolbar">
+      <select id="addrKey" style="min-width:180px" onchange="addrChanged()"></select>
+      <button class="act" onclick="openPlayer()">▶ 打开播放器</button>
+      <button class="btn" onclick="loadAddress()">刷新地址</button>
+      <button class="btn" onclick="copyRecommended()">复制 HTTP-TS</button>
+      <button class="btn" onclick="copyAddr()">复制地址簿</button>
+    </div>
+    <div id="addrRecommended" class="hint">推荐播放地址：加载中…</div>
+    <pre id="addrText">请选择通道并点「刷新地址」。</pre>
+    <div class="hint" style="margin-top:6px">
+      三种 HTTP 地址都可拉（FLV/HLS 首次拉取会自动启动转封装，约等 2-8 秒）；HTTP-TS 无需预热，VLC / ffplay 直接打开即可。
+      内置播放器为抓帧式预览（约 1 帧/秒，用于确认画面），全帧率、带声音请用本机播放器打开 HTTP-TS。
+    </div>
+  </div>
+</div>
+
+<!-- 专门播放器弹窗：必须在主脚本之前，才能被 .mask 通用关闭监听绑定 -->
+<div class="mask" id="playerMask">
+  <div class="dlg" style="min-width:700px;max-width:1000px">
+    <h3>◎ AI-VOX3 专门播放器 · <span id="playerCh">—</span></h3>
+    <div class="body">
+      <div class="toolbar">
+        <button class="btn" id="playerToggle" onclick="playerToggle()">⏸ 暂停</button>
+        <button class="btn" onclick="playerGrab()">刷新一帧</button>
+        <button class="btn" onclick="copy($('playerUrl').value)">复制 HTTP-TS</button>
+        <span class="hint" id="playerState">准备中…</span>
+      </div>
+      <div class="playerstage">
+        <img id="playerImg" alt="预览画面">
+        <span id="playerHint">正在取帧…</span>
+      </div>
+      <div class="frow" style="margin-top:10px"><label>HTTP-TS</label><input id="playerUrl" readonly></div>
+      <div class="frow"><label>VLC 命令</label><input id="playerVlc" readonly></div>
+      <div class="frow"><label>ffplay 命令</label><input id="playerFf" readonly></div>
+    </div>
+    <div class="foot">
+      <span class="hint" style="float:left;margin-top:6px">抓帧预览约 1 帧/秒；全帧率播放请复制地址到 VLC / ffplay。</span>
+      <button class="btn" onclick="closePlayer()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ⑦ 系统与日志 -->
+<div class="sec" id="sec-system">
+  <div class="grid">
+    <div class="card">
+      <h3>系统配置</h3>
+      <div class="toolbar">
+        <button class="btn" onclick="cfgOp('saveConfig')">保存配置</button>
+        <button class="btn" onclick="cfgOp('loadConfig')">加载配置</button>
+      </div>
+      <div id="cfgMeta" class="hint"></div>
+    </div>
+    <div class="card">
+      <h3>WebHook 事件</h3>
+      <div class="toolbar"><button class="btn" onclick="loadEvents()">刷新事件</button></div>
+      <div class="tblwrap" style="max-height:300px"><table id="evtTable"><thead><tr><th>时间</th><th>事件</th><th>详情</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+  <!-- v11：缓存管理（占用统计 + 一键清理 + 自动清理策略） -->
+  <div class="card" style="margin-top:12px">
+    <h3>缓存管理 <span class="badge" id="cacheTotal">--</span></h3>
+    <div class="toolbar">
+      <button class="btn" onclick="loadCache()">刷新统计</button>
+      <button class="btn" onclick="cleanCache(false)">清理过期缓存</button>
+      <button class="btn danger" onclick="cleanCache(true)">强制清空全部</button>
+    </div>
+    <div class="tblwrap"><table id="cacheTable"><thead><tr><th>缓存类别</th><th>文件数</th><th>占用</th><th>最旧时间</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+    <div class="frow" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+      <label style="min-width:110px">自动清理</label>
+      <label><input type="checkbox" id="ccEnabled" style="width:auto"> 启用</label>
+      <label>保留时长(分)</label><input id="ccKeep" type="number" min="0" max="10080" style="width:90px">
+      <label>容量阈值(MB)</label><input id="ccMax" type="number" min="1" max="102400" style="width:100px">
+      <label>扫描间隔(秒)</label><input id="ccInterval" type="number" min="30" max="86400" style="width:100px">
+      <button class="act" onclick="saveCacheCfg()">保存策略</button>
+    </div>
+    <div id="cacheMeta" class="hint"></div>
+  </div>
+  <!-- v10.2：运行资源（ffmpeg 进程数），用于直观确认没有进程风暴 -->
+  <div class="card" style="margin-top:12px">
+    <h3>运行资源 <span class="badge" id="resBadge">--</span></h3>
+    <div class="toolbar">
+      <button class="btn" onclick="loadRes()">刷新</button>
+      <span class="hint">默认每通道 1 个编码进程；FLV/HLS 首次拉流才 +1</span>
+    </div>
+    <div id="resMeta" class="hint">点击刷新读取当前进程数</div>
+  </div>
+</div>
+
+<!-- ============ 弹窗 ============ -->
+<div class="mask" id="srcMask">
+  <div class="dlg">
+    <h3 id="srcDlgTitle">新增来源</h3>
+    <div class="body">
+      <div class="frow"><label>名称</label><input id="sf_name" placeholder="来源名称"></div>
+      <div class="frow"><label>类型</label><select id="sf_type" onchange="srcTypeChanged()"></select></div>
+      <div class="frow"><label>格式/封装</label><select id="sf_format" onchange="fmtTouched=true"></select></div>
+      <div class="frow"><label>标签(逗号分隔)</label><input id="sf_tags" placeholder="可选"></div>
+      <div class="frow"><label>启用</label><input type="checkbox" id="sf_enabled" checked style="width:auto"></div>
+      <div id="sf_dyn" style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"></div>
+    </div>
+    <div class="foot">
+      <button class="btn" onclick="closeMask('srcMask')">取消</button>
+      <button class="act" onclick="saveSource()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="outMask">
+  <div class="dlg">
+    <h3 id="outDlgTitle">编辑输出</h3>
+    <div class="body">
+      <div style="color:#6fc3ff;font-size:12px;margin-bottom:6px">输出协议（可多选，组播+单播可同时输出）</div>
+      <div class="chks" id="of_outputs"></div>
+      <div style="color:#6fc3ff;font-size:12px;margin:12px 0 6px">组播 / 单播参数</div>
+      <div class="frow"><label>组播组</label><input id="of_group" value="239.255.43.100"></div>
+      <div class="frow"><label>组播端口</label><input id="of_port" value="6001"></div>
+      <div class="frow"><label>单播目标 ip:port</label><input id="of_unicast" value="127.0.0.1:6002"></div>
+      <div class="frow"><label>输出网卡 IP</label><input id="of_iface" placeholder="自动"></div>
+      <div class="frow"><label>TTL</label><input id="of_ttl" value="1"></div>
+      <div style="color:#6fc3ff;font-size:12px;margin:12px 0 6px">编码参数</div>
+      <div class="frow"><label>宽度</label><input id="of_width" value="1280"></div>
+      <div class="frow"><label>高度</label><input id="of_height" value="720"></div>
+      <div class="frow"><label>帧率</label><input id="of_fps" value="25"></div>
+      <div class="frow"><label>码率 kbps</label><input id="of_vbitrate" value="2000"></div>
+      <div class="frow"><label>画质档位</label><select id="of_quality"><option value="balanced">balanced · 清晰省CPU(默认)</option><option value="quality">quality · 最清晰(少流)</option><option value="speed">speed · 多流压力省CPU</option></select></div>
+      <div class="frow"><label>编码线程</label><input id="of_enc_threads" value="2"></div>
+      <div class="hint" style="margin-top:8px">画质：balanced 默认清晰且 CPU 可控；quality 最清晰适合少流；speed 多流并发压力大时省 CPU。提示：应用时若通道正在运行会自动重启（中断约 1 秒）。</div>
+    </div>
+    <div class="foot">
+      <button class="btn" onclick="closeMask('outMask')">取消</button>
+      <button class="act" onclick="saveOutput()">应用</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="sceneMask">
+  <div class="dlg" style="min-width:380px">
+    <h3>场景向导 · 一键套用</h3>
+    <div class="body">
+      <div class="hint" style="margin-bottom:8px">选中场景后点「套用」；未选中通道时按场景新建并启动。</div>
+      <div id="sceneList"></div>
+    </div>
+    <div class="foot">
+      <button class="btn" onclick="closeMask('sceneMask')">取消</button>
+      <button class="act" onclick="applyScene()">套用</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ 通用 ============ */
+const $=id=>document.getElementById(id);
+const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','\\':'&#92;','\r':'&#13;','\n':'&#10;','\u2028':'&#8232;','\u2029':'&#8233;'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"'`\\\r\n\u2028\u2029]/g,c=>ESC_MAP[c]);
+/* 内联 onclick 的字符串参数：先做 JS 字面量转义，再做 HTML 属性转义。
+   只 esc 不够——HTML 实体解码后单引号会重新变成 JS 字符串定界符。 */
+const jsa=s=>esc(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")
+  .replace(/"/g,'\\"').replace(/\r/g,'\\r').replace(/\n/g,'\\n')
+  .replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029'));
+async function api(name,params){
+  let u='/index/api/'+name;
+  if(params){const q=new URLSearchParams();for(const k in params)if(params[k]!==undefined&&params[k]!==null)q.append(k,params[k]);u+='?'+q.toString();}
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),8000);
+  try{
+    const r=await fetch(u,{signal:ac.signal,cache:'no-store'});
+    if(!r.ok)return {code:-1,msg:'HTTP '+r.status};
+    return await r.json();
+  }catch(e){return {code:-1,msg:String(e)};}
+  finally{clearTimeout(timer);}
+}
+function toast(msg){const el=$('connState');el.textContent=msg;setTimeout(()=>{if(el.textContent===msg)el.textContent='就绪';},3000);}
+/* 复制：局域网 HTTP 属非安全上下文，navigator.clipboard 未定义，
+   必须回退到 textarea + execCommand('copy')，否则所有复制按钮失效。 */
+function copy(text){
+  const t=String(text==null?'':text);
+  const ok=()=>toast('已复制');
+  const fail=()=>toast('复制失败，请手动选择文本');
+  const legacy=()=>{
+    try{
+      const ta=document.createElement('textarea');
+      ta.value=t;ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;top:-1000px;left:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();ta.setSelectionRange(0,t.length);
+      const r=document.execCommand('copy');
+      document.body.removeChild(ta);
+      r?ok():fail();
+    }catch(e){fail();}
+  };
+  if(navigator.clipboard&&window.isSecureContext&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(ok).catch(legacy);
+  }else{legacy();}
+}
+function openMask(id){$(id).classList.add('on');}
+function closeMask(id){$(id).classList.remove('on');}
+document.querySelectorAll('.mask').forEach(m=>m.addEventListener('click',e=>{
+  if(e.target!==m)return;
+  if(m.id==='playerMask'){closePlayer();return;}  // 点遮罩也要停掉抓帧定时器
+  m.classList.remove('on');
+}));
+function tab(sec,btn){
+  if(sec!=='matrix')stopAllMonitors();   // 离开矩阵页暂停抓帧，切回时 loadMatrix 自动恢复
+  if(sec!=='addresses')closePlayer();    // 离开地址页关闭播放器，避免后台轮询泄漏
+  document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='sec-'+sec));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.sec===sec));
+  if(sec==='dashboard')loadDashboard();
+  if(sec==='sources')loadSources();
+  if(sec==='channels')loadChannels();
+  if(sec==='matrix')loadMatrix();
+  if(sec==='web')loadApis();
+  if(sec==='addresses')fillAddrKeys();
+  if(sec==='system'){loadEvents();loadCache();loadRes();}
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.sec,b));
+
+/* ============ 来源类型/字段规格（与程序 SOURCE_FIELDS 一致）============ */
+const TYPE_LABELS={test:'测试源',capture:'本地采集',screen:'屏幕抓取',camera:'网络摄像头',ndi:'NDI',url:'网络拉流',relay:'级联',soundcard:'声卡采集'};
+const FORMAT_DEFAULT={test:'lavfi',capture:'dshow',screen:'gdigrab',camera:'hikvision',ndi:'ndi',url:'rtsp',relay:'rtsp',soundcard:'dshow'};
+const SC_MODES=[['off','仅源音（不采集声卡）'],['mix','混音：源音 + 声卡'],['only','仅声卡音'],['auto','自动：源有音用源音，无音用声卡']];
+// 字段: [key,label,default,isInt,secret]
+const SRC_FIELDS={
+  test:[['width','宽度 width','1280',1],['height','高度 height','720',1],['fps','帧率 fps','25',1],['vbitrate','视频码率 kbps','2000',1]],
+  capture:[['device','采集卡名称(device)','',0],['vdevice','视频设备(dshow 名)','',0],['mic','麦克风设备','',0]],
+  screen:[['screen_mode','抓屏模式 desktop/window/region','desktop',0],['screen_region','区域 x,y,w,h（可选显示器或手填）','0,0,1280,720',0],['screen_audio','音频 none/设备名','none',0],['window_title','窗口标题（程序界面）','',0]],
+  camera:[['ip','摄像头 IP（必填）','',0],['user','用户名','admin',0],['pwd','密码','',0,1],['brand','品牌(协议)','hikvision',0],['rtsp_port','RTSP 端口','554',1],['channel','通道号','1',1],['stream_type','码流 main/sub','main',0]],
+  ndi:[['device','NDI 设备名','',0],['ndi_device','NDI 设备名(cfg)','',0],['ndi_audio','NDI 音频名','',0]],
+  url:[['url','拉流地址 rtsp/rtmp/http/udp','',0]],
+  relay:[['url','上游通道 key 或 URL','',0]],
+  soundcard:[['width','宽度 width','1280',1],['height','高度 height','720',1],['fps','帧率 fps','25',1]]
+};
+const BRAND_LABELS={hikvision:'海康威视',dahua:'大华',uniview:'宇视',tplink:'TP-LINK',axis:'Axis',bosch:'博世',honeywell:'霍尼韦尔',samsung:'三星/韩华',custom:'自定义RTSP'};
+
+/* ============ ① 统计大屏 ============ */
+async function loadDashboard(){
+  const j=await api('getDashboard');
+  if(j.code!==0){toast('统计接口失败: '+j.msg);return;}
+  const d=j.data||{};
+  $('kChannels').textContent=d.streams_total||0;
+  $('kRunning').textContent=d.streams_running||0;
+  $('kSources').textContent=d.source_count||0;
+  $('kOnline').textContent=d.source_online||0;
+  $('kBw').textContent=Number(d.bytes_speed_mbps||0).toFixed(2);
+  $('kReaders').textContent=d.readers||0;
+  // dashboard() 返回 list(proto.items())（桌面端环形图依赖数组），WEB 统一归一化成对象
+  const asObj=v=>Array.isArray(v)?Object.fromEntries((v||[]).map(p=>Array.isArray(p)?[p[0],p[1]]:[p,1])):(v&&typeof v==='object'?v:{});
+  const outs=asObj(d.protocols);
+  $('kMcast').textContent=outs['组播']||0;
+  $('kUcast').textContent=outs['单播']||0;
+  const cols={组播:'#4fe0ff',单播:'#5cf0a8','HTTP-FLV':'#fbbf24',HLS:'#a78bfa',RTMP:'#ff5b6e',SRT:'#38bdf8',NDI:'#34d399',录制:'#94a3b8'};
+  const max=Math.max(1,...Object.values(outs));
+  $('protoList').innerHTML=Object.keys(outs).length?Object.entries(outs).map(([k,v])=>
+    `<div style="margin:5px 0"><span>${esc(k)}</span> <b style="color:${cols[k]||'#cfe6f5'}">${v}</b>`+
+    `<div class="bar"><i style="width:${Math.round(v/max*100)}%;background:${cols[k]||'#4fe0ff'}"></i></div></div>`).join('')
+    :'<span class="muted">暂无输出协议</span>';
+  const srcs=asObj(d.sources);
+  $('srcDist').innerHTML=Object.keys(srcs).length?Object.entries(srcs).map(([k,v])=>
+    `<div style="margin:4px 0"><span>${esc(k)}</span> <b style="color:var(--cy)">${v}</b></div>`).join('')
+    :'<span class="muted">暂无来源分布</span>';
+  const streams=d.streams||[];
+  document.querySelector('#streamTable tbody').innerHTML=streams.length?streams.map(s=>
+    `<tr><td>${esc(s.key)}</td><td>${esc(s.source)}</td><td class="${s.running?'green':'muted'}">${s.running?'运行中':'停止'}</td>`+
+    `<td>${s.readers||0}</td><td>${Number(s.speed||0).toFixed(0)} B/s</td></tr>`).join('')
+    :'<tr><td colspan="5" class="muted">暂无流</td></tr>';
+}
+
+/* ============ ② 输入源（完整增删改）============ */
+let srcCache={};
+async function loadSources(){
+  const j=await api('getSourceList');
+  if(j.code!==0){toast('来源列表失败: '+j.msg);return;}
+  const list=j.data||[]; srcCache={};
+  list.forEach(s=>srcCache[s.id]=s);
+  $('srcCount').textContent='共 '+list.length+' 个来源';
+  const hc={online:'green',offline:'red',unknown:'muted'};
+  document.querySelector('#srcTable tbody').innerHTML=list.length?list.map(s=>
+    `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${esc(s.type)}</td><td>${esc(s.format||'-')}</td>`+
+    `<td class="${hc[s.health]||'muted'}">${esc(s.health||'unknown')}</td><td>${(s.refs||[]).length||'-'}</td>`+
+    `<td><button class="btn" onclick="openSrcDlg('${jsa(s.id)}')">编辑</button>`+
+    `<button class="btn" onclick="probeOne('${jsa(s.id)}')">探测</button>`+
+    `<button class="btn" onclick="sourceToChannel('${jsa(s.id)}')">建通道</button>`+
+    `<button class="btn danger" onclick="delSource('${jsa(s.id)}')">删</button></td></tr>`).join('')
+    :'<tr><td colspan="7" class="muted">暂无来源，点「＋ 新增来源」</td></tr>';
+}
+
+function srcTypeChanged(){
+  const t=$('sf_type').value;
+  if(!fmtTouched)$('sf_format').value=FORMAT_DEFAULT[t]||'auto';
+  renderSrcDyn(t,null);
+}
+let fmtTouched=false, editingSrcId=null;
+function openSrcDlg(id){
+  editingSrcId=id||null; fmtTouched=false;
+  const s=id?srcCache[id]:null;
+  $('srcDlgTitle').textContent=s?'编辑来源':'新增来源';
+  const t=s?s.type:'test';
+  $('sf_type').innerHTML=Object.entries(TYPE_LABELS).map(([k,v])=>
+    `<option value="${k}" ${k===t?'selected':''}>${k}  ${v}</option>`).join('');
+  const fmts=['auto','lavfi','dshow','gdigrab','v4l2','rtsp','rtsps','hikvision','dahua','onvif','ndi','srt','flv','ts','file'];
+  const fmt=s&&s.format?s.format:(FORMAT_DEFAULT[t]||'auto');
+  $('sf_format').innerHTML=fmts.map(f=>`<option value="${f}" ${f===fmt?'selected':''}>${f}</option>`).join('');
+  $('sf_name').value=s?s.name:'';
+  $('sf_tags').value=s?(s.tags||[]).join(','):'';
+  $('sf_enabled').checked=s?s.enabled!==false:true;
+  renderSrcDyn(t,s);
+  openMask('srcMask');
+}
+// v10：声卡配置区（所有来源通用），异步从 getAudioDevices 拉取 dshow 设备（含 USB 声卡）
+function soundcardAreaHtml(cfg){
+  const dev=cfg.soundcard||'', mode=SC_MODES.some(m=>m[0]===(cfg.soundcard_mode||'off'))?(cfg.soundcard_mode||'off'):'off';
+  return `<div class="frow" style="margin-top:8px"><label>── 附加声卡 ──</label><span class="hint">可与其它源共用</span></div>`+
+    `<div class="frow"><label>声卡设备</label><select id="sf_soundcard"><option value="">— 不选 —</option>`+
+      `<option value="${esc(dev)}" ${dev?'selected':''}>${esc(dev||'请先刷新')}</option></select>`+
+      `<button class="btn sm" type="button" onclick="refreshSoundcardDevices()">刷新设备</button></div>`+
+    `<div class="frow"><label>使用模式</label><select id="sf_soundcard_mode">`+
+      SC_MODES.map(m=>`<option value="${m[0]}" ${m[0]===mode?'selected':''}>${m[1]}</option>`).join('')+`</select></div>`;
+}
+async function refreshSoundcardDevices(){
+  const sel=$('sf_soundcard'); if(!sel)return;
+  const cur=sel.value;
+  try{
+    const j=await api('getAudioDevices',{refresh:'1'});
+    const ds=(j.data&&j.data.devices)||[];
+    window.__audiodevs=ds;
+    sel.innerHTML='<option value="">— 不选 —</option>'+
+      ds.map(d=>`<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('');
+    if(cur&&ds.some(d=>d.name===cur))sel.value=cur;
+    toast('声卡设备已刷新：'+ds.length+' 个');
+  }catch(e){toast('声卡枚举失败: '+e);}
+}
+function renderSrcDyn(t,s){
+  const cfg=s&&s.cfg?s.cfg:{};
+  const dyn=$('sf_dyn');
+  if(t==='screen'){
+    // v8.8：显示器下拉 + 程序窗口下拉 + 区域手填（WEB 无桌面遮框能力，框选请在程序端操作）
+    const sm=cfg.screen_mode||'desktop', sr=cfg.screen_region||'0,0,1280,720';
+    const wt=cfg.window_title||'', sa=cfg.screen_audio||'none';
+    dyn.innerHTML=
+      `<div class="frow"><label>抓屏模式</label><select id="sf_screen_mode">`+
+      ['desktop','window','region'].map(m=>`<option value="${m}" ${m===sm?'selected':''}>${m}</option>`).join('')+`</select></div>`+
+      `<div class="frow"><label>选择显示器</label><select id="sf_mon"><option value="">加载中…</option></select>`+
+      `<span class="hint" id="sf_mon_hint"></span></div>`+
+      `<div class="frow"><label>程序界面(窗口)</label><select id="sf_win"><option value="">加载中…</option></select></div>`+
+      `<div class="frow"><label>区域 x,y,w,h</label><input id="sf_screen_region" value="${esc(sr)}"></div>`+
+      `<div class="frow"><label>系统音频设备</label><input id="sf_screen_audio" value="${esc(sa)}"><span class="hint">none=不要声音</span></div>`+
+      `<div class="frow"><label>窗口标题</label><input id="sf_window_title" value="${esc(wt)}"></div>`+
+      `<div class="hint" style="margin-top:4px">选显示器=抓整块屏（含副屏，自动填区域）；选窗口=只抓该程序界面。</div>`;
+    $('sf_mon').onchange=()=>{
+      const i=parseInt($('sf_mon').value,10);
+      const m=(window.__mons||[])[i];
+      if(m){$('sf_screen_region').value=[m.x,m.y,m.w,m.h].join(',');$('sf_screen_mode').value='region';
+        $('sf_mon_hint').textContent='已填 '+m.w+'x'+m.h+' @('+m.x+','+m.y+')';}
+    };
+    $('sf_win').onchange=()=>{
+      const i=parseInt($('sf_win').value,10);
+      const w=(window.__wins||[])[i];
+      if(w){$('sf_window_title').value=w.title;$('sf_screen_mode').value='window';}
+    };
+    // 异步枚举本机显示器与窗口（失败时下拉给手动输入提示，不阻断保存）
+    (async()=>{
+      try{
+        const jm=await api('getMonitorList');
+        const ms=(jm.data&&jm.data.monitors)||[];
+        window.__mons=ms;
+        $('sf_mon').innerHTML='<option value="">— 不选（用下方区域）—</option>'+
+          ms.map((m,i)=>`<option value="${i}" ${sr===[m.x,m.y,m.w,m.h].join(',')?'selected':''}>${esc(m.name)}</option>`).join('');
+        $('sf_mon_hint').textContent=ms.length?'共 '+ms.length+' 块屏':(jm.data&&jm.data.available===false?'枚举不可用，请手填区域':'');
+      }catch(e){$('sf_mon').innerHTML='<option value="">枚举失败，请手填区域</option>';}
+      try{
+        const jw=await api('getWindowList');
+        const ws=(jw.data&&jw.data.windows)||[];
+        window.__wins=ws;
+        $('sf_win').innerHTML='<option value="">— 不选 —</option>'+
+          ws.map((w,i)=>`<option value="${i}" ${wt===w.title?'selected':''}>${esc(w.title)}</option>`).join('');
+      }catch(e){$('sf_win').innerHTML='<option value="">枚举失败，请手填标题</option>';}
+    })();
+  } else if(t==='test'||t==='capture'||t==='url'||t==='relay'||t==='ndi'){
+    dyn.innerHTML=(SRC_FIELDS[t]||[]).map(f=>{
+      const [k,label,def,isInt]=f;
+      const v=(k==='device'||k==='url')&&s?(s[k]||''):(cfg[k]!==undefined?cfg[k]:def);
+      return `<div class="frow"><label>${esc(label)}</label><input id="sf_${k}" value="${esc(v)}"></div>`;
+    }).join('');
+  } else if(t==='camera'){
+    // 摄像头：品牌下拉 + IP/账号/密码为主，其余高级默认；自动拼 URL
+    const brand=cfg.brand||'hikvision';
+    dyn.innerHTML=
+      `<div class="frow"><label> brand 品牌</label><select id="sf_brand">`+
+      Object.entries(BRAND_LABELS).map(([k,v])=>`<option value="${k}" ${k===brand?'selected':''}>${v}</option>`).join('')+`</select></div>`+
+      [['ip','摄像头 IP（必填）',''],['user','用户名','admin'],['pwd','密码','']].map(f=>
+        `<div class="frow"><label>${f[1]}</label><input id="sf_${f[0]}" value="${esc(cfg[f[0]]!==undefined?cfg[f[0]]:f[2])}" ${f[0]==='pwd'?'type="password"':''}></div>`).join('')+
+      `<div class="frow"><label>RTSP 地址</label><input id="sf_url" value="${esc(s&&s.url?s.url:'')}" placeholder="自动拼或手填完整 rtsp://"></div>`+
+      `<div class="frow"><label>通道号</label><input id="sf_channel" value="${esc(cfg.channel||'1')}"></div>`+
+      `<div class="frow"><label>码流</label><select id="sf_stream_type"><option value="main" ${cfg.stream_type!=='sub'?'selected':''}>main 主码流</option><option value="sub" ${cfg.stream_type==='sub'?'selected':''}>sub 子码流</option></select></div>`+
+      `<div class="frow"><label>RTSP 端口</label><input id="sf_rtsp_port" value="${esc(cfg.rtsp_port||'554')}"></div>`;
+  } else if(t==='soundcard'){
+    // 声卡独立源：黑场视频垫底 + dshow 声卡音频，保证全协议输出可用
+    dyn.innerHTML=(SRC_FIELDS.soundcard||[]).map(f=>{
+      const [k,label,def,isInt]=f;
+      return `<div class="frow"><label>${esc(label)}</label><input id="sf_${k}" value="${esc(cfg[k]!==undefined?cfg[k]:def)}"></div>`;
+    }).join('')+
+    `<div class="hint" style="margin-top:4px">声卡为纯音频源：自动生成黑场视频垫底，保证全协议输出可用。</div>`+
+    soundcardAreaHtml(Object.assign({},cfg,{soundcard_mode:cfg.soundcard_mode||'only'}));
+    refreshSoundcardDevices();
+    return;
+  }
+  // v10：所有来源都可在末尾叠加"附加声卡"（USB 声卡等）
+  dyn.insertAdjacentHTML('beforeend',soundcardAreaHtml(cfg));
+  refreshSoundcardDevices();
+}
+function buildCamUrl(brand,ip,user,pwd,port,channel,stream){
+  const b=brand||'hikvision';
+  if(b==='custom')return $('sf_url')?$('sf_url').value.trim():'';
+  const cred=(user||pwd)?encodeURIComponent(user||'')+':'+(pwd?encodeURIComponent(pwd):'')+'@':'';
+  const ch=parseInt(channel||'1',10)||1;
+  const paths={
+    hikvision:`/Streaming/Channels/${ch}${stream==='sub'?'02':'01'}`,
+    dahua:`/cam/realmonitor?channel=${ch}&subtype=${stream==='sub'?'1':'0'}`,
+    uniview:`/unicast/c${ch}/s${stream==='sub'?'1':'0'}/live`,
+    tplink:stream==='sub'?'/stream2':'/stream1',
+    axis:'/axis-media/media.amp',bosch:'/rtspstreamvideo',
+    honeywell:`/Media/Input/${ch}/Video/${stream==='sub'?'1':'0'}`,
+    samsung:stream==='sub'?'/profile2/media.smp':'/profile1/media.smp'
+  };
+  return `rtsp://${cred}${ip}:${port||554}${paths[b]||'/'}`
+}
+async function saveSource(){
+  try{
+    const t=$('sf_type').value;
+    const name=$('sf_name').value.trim()||('来源-'+t);
+    const top={name,type:t,format:$('sf_format').value,tags:$('sf_tags').value.split(',').map(x=>x.trim()).filter(Boolean),
+               enabled:$('sf_enabled').checked,url:'',device:'',cfg:{}};
+    if(t==='test'||t==='capture'||t==='screen'||t==='url'||t==='relay'||t==='ndi'||t==='soundcard'){
+      for(const f of (SRC_FIELDS[t]||[])){
+        const [k,label,def,isInt]=f; const el=$('sf_'+k); if(!el)continue;
+        const raw=el.value.trim();
+        const val=isInt?(parseInt(raw,10)||parseInt(def,10)||0):raw;
+        if(k==='device'||k==='url')top[k]=val; else top.cfg[k]=val;
+      }
+      if(top.cfg.rtsp_port)top.cfg.rtsp_port=parseInt(top.cfg.rtsp_port,10)||554;
+    } else if(t==='camera'){
+      const ip=$('sf_ip').value.trim();
+      const brand=$('sf_brand').value;
+      top.cfg={
+        brand, ip, user:$('sf_user').value.trim(), pwd:$('sf_pwd').value,
+        channel:parseInt($('sf_channel').value,10)||1,
+        stream_type:$('sf_stream_type').value,
+        rtsp_port:parseInt($('sf_rtsp_port').value,10)||554
+      };
+      const manual=$('sf_url').value.trim();
+      const url=(brand==='custom'||manual)?manual:buildCamUrl(brand,ip,top.cfg.user,top.cfg.pwd,top.cfg.rtsp_port,top.cfg.channel,top.cfg.stream_type);
+      if(!url){toast('请填写摄像头 IP 或完整 RTSP 地址');return;}
+      top.url=url; top.cfg.camera_url=url;
+    }
+    // v10：声卡字段统一从 DOM 收集（放这里以兼容 camera 分支重建 cfg）
+    const scSel=$('sf_soundcard'), scMode=$('sf_soundcard_mode');
+    if(scSel)top.cfg.soundcard=(scSel.value||'').trim();
+    if(scMode)top.cfg.soundcard_mode=scMode.value||'off';
+    // 独立声卡源必须有设备，否则后端会启动失败——前端先拦截。
+    if(t==='soundcard'&&!top.cfg.soundcard){toast('请选择声卡设备（可点"刷新设备"）');return;}
+    // api() 走 URLSearchParams，只能传标量：cfg 必须显式 JSON 序列化，tags 转逗号串。
+    // 不能写成 Object.assign({cfg:JSON.stringify(...)}, top)，top.cfg 会把序列化结果覆盖回对象。
+    const payload=Object.assign({},top,{cfg:JSON.stringify(top.cfg),tags:(top.tags||[]).join(',')});
+    let r;
+    if(editingSrcId){r=await api('updateSource',Object.assign({id:editingSrcId},payload));}
+    else{r=await api('addSource',payload);}
+    if(r.code!==0){toast('保存失败: '+r.msg);return;}
+    closeMask('srcMask'); toast('来源已保存'); loadSources();
+  }catch(e){toast('保存异常: '+e);}
+}
+async function delSource(id){
+  if(!confirm('确定删除来源 '+id+' ?'))return;
+  const r=await api('delSource',{id}); toast(r.code===0?'已删除':'删除失败: '+r.msg); loadSources();
+}
+async function probeOne(id){const r=await api('probeSource',{id});toast(r.code===0?'探测完成':'失败: '+r.msg);setTimeout(loadSources,700);}
+async function probeAll(){const r=await api('probeAllSources');toast(r.code===0?'全部探测完成':'失败: '+r.msg);setTimeout(loadSources,1000);}
+async function sourceToChannel(id){
+  // 与程序 _channel_from_source 一致：建通道 → 绑定主源 → 确保启动。
+  // 后端 addChannel 固定 auto_start=True，这里的 startChannel 仅作幂等确认。
+  const s=srcCache[id]; if(!s){toast('来源不存在');return;}
+  let n=1; const jc=await api('getChannelList'); const keys=(jc.data||[]).map(c=>c.key);
+  while(keys.indexOf('live/ch'+n)>=0)n++;
+  const app='live',stream='ch'+n;
+  const p={app,stream,name:'通道 '+n+' · '+s.name,source:['test','capture','screen','camera','ndi','url','soundcard'].indexOf(s.type)>=0?s.type:'url',
+           outputs:'multicast,unicast'};
+  Object.assign(p,s.cfg||{});
+  if(s.url){if(s.type==='camera')p.camera_url=s.url;else p.url=s.url;}
+  if(s.device)p.vdevice=s.device;
+  if(s.type==='ndi'&&s.device)p.ndi_device=s.device;
+  const r=await api('addChannel',p);
+  if(r.code!==0){toast('建通道失败: '+r.msg);return;}
+  const key=app+'/'+stream;
+  await api('setActiveSource',{channel:key,src:id});
+  await api('startChannel',{key});
+  toast('已从来源 '+id+' 新建并启动通道 '+key);
+  loadSources(); loadChannels();
+}
+
+/* ============ ③ 通道与输出（完整增删改 + 编辑输出 + 场景）============ */
+async function loadChannels(){
+  const j=await api('getChannelList');
+  if(j.code!==0){toast('通道列表失败: '+j.msg);return;}
+  const list=j.data||[];
+  $('chCount').textContent='共 '+list.length+' 个通道';
+  document.querySelector('#chTable tbody').innerHTML=list.length?list.map(c=>{
+    const st=c.stats||{};
+    return `<tr><td>${esc(c.name)}</td><td>${esc(c.key)}</td>`+
+    `<td class="${c.running?'green':'muted'}"><span class="dot ${c.running?'on':'off'}"></span>${c.running?'运行中':esc(c.state||'停止')}</td>`+
+    `<td>${esc(c.source||'-')}</td><td>${(c.outputs||[]).map(esc).join(', ')||'-'}</td>`+
+    `<td>${Number(st.mbps||0).toFixed(2)} Mbps</td>`+
+    `<td><button class="btn" onclick="chOp('${jsa(c.key)}','${c.running?'stopChannel':'startChannel'}')">${c.running?'停止':'启动'}</button>`+
+    `<button class="btn" onclick="chOp('${jsa(c.key)}','restartChannel')">重启</button>`+
+    `<button class="btn" onclick="openOutDlg('${jsa(c.key)}')">编辑输出</button>`+
+    `<button class="btn danger" onclick="delChannel('${jsa(c.key)}')">删</button></td></tr>`;
+  }).join(''):'<tr><td colspan="7" class="muted">暂无通道，点「＋ 新增通道」</td></tr>';
+}
+const OUTPUTS=[['multicast','组播'],['unicast','单播'],['flv','HTTP-FLV'],['hls','HLS'],['rtmp','RTMP'],['srt','SRT'],['ndi','NDI'],['record','录制']];
+let editingCh=null;
+async function openOutDlg(key){
+  editingCh=key;
+  const j=await api('getChannelConfig',{key});
+  if(j.code!==0){toast('读取配置失败: '+j.msg);return;}
+  const c=j.data||{};
+  $('outDlgTitle').textContent='编辑输出 · '+key;
+  $('of_outputs').innerHTML=OUTPUTS.map(([code,label])=>
+    `<label><input type="checkbox" id="of_${code}" ${(c.outputs||[]).indexOf(code)>=0?'checked':''}>${label}</label>`).join('');
+  const vals={group:c.group||'239.255.43.100',port:c.port||6001,unicast:c.unicast||'127.0.0.1:6002',
+    iface:c.iface||'',ttl:c.ttl!==undefined?c.ttl:1,width:c.width||1280,height:c.height||720,
+    fps:c.fps||25,vbitrate:c.vbitrate||2000,
+    quality:c.quality||'balanced',enc_threads:c.enc_threads||2};
+  for(const k in vals){const el=$('of_'+k);if(el)el.value=vals[k];}
+  openMask('outMask');
+}
+async function saveOutput(){
+  try{
+    const outputs=OUTPUTS.filter(([code])=>$('of_'+code).checked).map(([code])=>code);
+    if(!outputs.length){toast('请至少勾选一个输出协议');return;}
+    const patch={outputs,group:$('of_group').value.trim()||'239.255.43.100',
+      port:parseInt($('of_port').value,10)||6001,unicast:$('of_unicast').value.trim()||'127.0.0.1:6002',
+      iface:$('of_iface').value.trim(),ttl:parseInt($('of_ttl').value,10)||1,
+      width:parseInt($('of_width').value,10)||1280,height:parseInt($('of_height').value,10)||720,
+      fps:parseInt($('of_fps').value,10)||25,vbitrate:parseInt($('of_vbitrate').value,10)||2000,
+      quality:$('of_quality').value||'balanced',enc_threads:parseInt($('of_enc_threads').value,10)||2};
+    for(const k in patch)if(k!=='outputs'&&k!=='iface'&&k!=='unicast'&&k!=='group')patch[k]=String(patch[k]);
+    const r=await api('setChannelConfig',Object.assign({key:editingCh},patch));
+    if(r.code!==0){toast('应用失败: '+r.msg);return;}
+    closeMask('outMask');toast('输出已应用到 '+editingCh);loadChannels();
+  }catch(e){toast('应用异常: '+e);}
+}
+async function newChannel(){
+  const name=prompt('新通道名称（留空用默认）:',''); if(name===null)return;
+  let n=1;const jc=await api('getChannelList');const keys=(jc.data||[]).map(c=>c.key);
+  while(keys.indexOf('live/ch'+n)>=0)n++;
+  const p={app:'live',stream:'ch'+n,source:'test',outputs:'multicast,unicast'};
+  if(name)p.name=name;
+  const r=await api('addChannel',p);
+  toast(r.code===0?'已新增通道 live/ch'+n:'新增失败: '+r.msg);loadChannels();
+}
+async function delChannel(key){
+  if(!confirm('确定删除通道 '+key+' ?'))return;
+  const r=await api('delChannel',{key});toast(r.code===0?'已删除':'删除失败: '+r.msg);loadChannels();
+}
+async function chOp(key,op){const r=await api(op,{key});toast(r.code===0?op+' 成功':op+' 失败: '+r.msg);setTimeout(loadChannels,800);}
+async function allStart(){const j=await api('getChannelList');if(j.code!==0){toast('通道列表失败: '+j.msg);return;}let ok=0,fail=0;for(const c of (j.data||[])){if(c.enabled===false)continue;const r=await api('startChannel',{key:c.key});if(r.code===0)ok++;else fail++;}toast(fail?('启动 '+ok+' 个，失败 '+fail+' 个'):('已全部启动 '+ok+' 个'));setTimeout(loadChannels,900);}
+async function allStop(){const j=await api('getChannelList');if(j.code!==0){toast('通道列表失败: '+j.msg);return;}let ok=0,fail=0;for(const c of (j.data||[])){const r=await api('stopChannel',{key:c.key});if(r.code===0)ok++;else fail++;}toast(fail?('停止 '+ok+' 个，失败 '+fail+' 个'):('已全部停止 '+ok+' 个'));setTimeout(loadChannels,900);}
+
+/* ============ 场景向导 ============ */
+let sceneListCache=[],selScene=null;
+async function openSceneDlg(){
+  const r=await api('getScenes');
+  if(r.code!==0){toast('场景列表失败: '+r.msg);return;}
+  const scenes=(r.data&&r.data.scenes)||[];
+  const jc=await api('getChannelList');window._chKeys=(jc.data||[]).map(c=>c.key);
+  selScene=null; sceneListCache=scenes;
+  $('sceneList').innerHTML=scenes.length?scenes.map((s,i)=>
+    `<div class="scene-item" data-i="${i}" onclick="selSceneItem(${i})"><b>${esc(s.name||s.id)}</b> <span class="muted">${esc(s.category||'')} · ${esc(s.desc||'')}</span></div>`).join('')
+    :'<div class="muted">暂无场景</div>';
+  openMask('sceneMask');
+}
+function selSceneItem(i){
+  selScene=sceneListCache[i];
+  document.querySelectorAll('.scene-item').forEach((el,idx)=>el.classList.toggle('sel',idx===i));
+}
+async function applyScene(){
+  if(!selScene){toast('请先选中一个场景');return;}
+  const jc=await api('getChannelList');
+  const chs=jc.data||[];
+  let key=null;
+  if(chs.length)key=prompt('套用到哪个通道 key？留空则按场景新建并启动：\n'+chs.map(c=>c.key).join('\n'),chs[0].key);
+  if(key&&key.trim()){
+    const r=await api('applyScene',{scene:selScene.id,key:key.trim(),restart:'1'});
+    toast(r.code===0?'已套用场景到 '+key:'套用失败: '+r.msg);
+  }else{
+    let n=1;const keys=chs.map(c=>c.key);while(keys.indexOf('live/ch'+n)>=0)n++;
+    const a=await api('addChannel',{app:'live',stream:'ch'+n,source:'test',outputs:'multicast,unicast'});
+    if(a.code!==0){toast('新建通道失败: '+a.msg);return;}
+    const nk='live/ch'+n;
+    const r=await api('applyScene',{scene:selScene.id,key:nk,restart:'1'});
+    await api('startChannel',{key:nk});
+    toast(r.code===0?'已用场景新建并启动 '+nk:'套用失败: '+r.msg);
+  }
+  closeMask('sceneMask');loadChannels();
+}
+
+/* ============ ④ 转发矩阵 + 右键预览监视 ============ */
+const monitored=new Set(), monTimers={}, monCtx={}, monObjectUrls={}, monAbort={}, monBusy={};
+let mxMenuCtx=null;
+function monKey(src,ch){return String(src)+'|'+String(ch);}
+function monCells(key){
+  return Array.from(document.querySelectorAll('#mxTable td.mxcell'))
+    .filter(td=>monKey(td.dataset.src,td.dataset.ch)===key);
+}
+function monBadge(key,text){
+  monCells(key).forEach(td=>{const b=td.querySelector('.monbadge');if(b)b.textContent=text||'▣ 监视中';});
+}
+function applyMonitorCells(){
+  const live=new Set();
+  document.querySelectorAll('#mxTable td.mxcell').forEach(td=>{
+    const key=monKey(td.dataset.src,td.dataset.ch);
+    if(!monitored.has(key))return;
+    live.add(key);
+    td.classList.add('mon');
+    const img=td.querySelector('.cellmon');
+    if(img)img.dataset.key=key;
+    if(!monTimers[key])startMonTimer(key,td.dataset.src,td.dataset.ch);
+  });
+  Object.keys(monTimers).forEach(k=>{if(!live.has(k))stopMonTimer(k,true);});
+}
+function stopAllMonitors(){
+  Object.keys(monTimers).forEach(k=>stopMonTimer(k,true));
+}
+async function startMonTimer(key,src,ch){
+  if(monTimers[key])return;
+  monCtx[key]={src,ch};
+  monBadge(key,'▣ 取帧中');
+  const tick=async()=>{
+    if(!monitored.has(key)||!monTimers[key]){stopMonTimer(key,true);return;}
+    if(monBusy[key])return;                 // 单飞：上一帧未回来就跳过本轮，防止请求堆积
+    monBusy[key]=true;
+    const ac=new AbortController();monAbort[key]=ac;
+    try{
+      const u='/index/api/getSnapshot?key='+encodeURIComponent(ch)+'&w=320&h=180&_t='+Date.now();
+      const r=await fetch(u,{cache:'no-store',signal:ac.signal});
+      if(!monitored.has(key)||!monTimers[key])return;   // 关闭后丢弃迟到响应
+      const ct=r.headers.get('content-type')||'';
+      if(!r.ok||ct.indexOf('image/')<0){
+        let msg='无画面';try{const j=await r.json();msg=j.msg||msg;}catch(e){}
+        // 服务端抓帧并发闸门忙：静默跳过本轮（下个 tick 自动重试），
+        // 多格预览时不要每格都弹 toast，否则既刷屏又误导。
+        if(/busy/i.test(msg)){return;}
+        monBadge(key,'▣ '+String(msg).slice(0,10));
+        toast('监视 '+ch+'：'+String(msg).slice(0,40));return;
+      }
+      const blob=await r.blob();
+      if(!monitored.has(key)||!monTimers[key])return;
+      const old=monObjectUrls[key],url=URL.createObjectURL(blob);
+      monObjectUrls[key]=url;if(old)URL.revokeObjectURL(old);
+      monCells(key).forEach(td=>{const img=td.querySelector('.cellmon');if(img)img.src=url;});
+      monBadge(key,'▣ 监视中');
+    }catch(e){
+      if(!ac.signal.aborted){monBadge(key,'▣ 取帧失败');toast('监视取帧失败: '+String(e).slice(0,40));}
+    }finally{
+      delete monBusy[key];
+      if(monAbort[key]===ac)delete monAbort[key];
+    }
+  };
+  monTimers[key]=setInterval(tick,1500);   // 多格预览放宽轮询，降低抓帧进程总量
+  tick();
+}
+function stopMonTimer(key,keepState){
+  if(monTimers[key]){clearInterval(monTimers[key]);delete monTimers[key];}
+  const ac=monAbort[key];if(ac){try{ac.abort();}catch(e){} delete monAbort[key];}
+  delete monBusy[key];
+  delete monCtx[key];
+  const old=monObjectUrls[key];if(old){URL.revokeObjectURL(old);delete monObjectUrls[key];}
+  if(!keepState)monitored.delete(key);
+  if(!keepState)monCells(key).forEach(td=>{
+    td.classList.remove('mon');
+    const img=td.querySelector('.cellmon');if(img){img.removeAttribute('src');img.dataset.key='';}
+    const b=td.querySelector('.monbadge');if(b)b.textContent='▣ 监视中';
+  });
+}
+function mxMenu(e,el){
+  e.preventDefault();e.stopPropagation();
+  const src=el.dataset.src||'',ch=el.dataset.ch||'';
+  mxMenuCtx={src,ch,key:monKey(src,ch)};
+  const on=monitored.has(mxMenuCtx.key);
+  $('mxMonBtn').textContent=(on?'关闭监视 · ':'打开监视 · ')+ch;
+  const m=$('mxMenu');m.style.display='block';
+  const x=Math.min(e.clientX,window.innerWidth-190),y=Math.min(e.clientY,window.innerHeight-70);
+  m.style.left=Math.max(4,x)+'px';m.style.top=Math.max(4,y)+'px';
+  return false;
+}
+function mxMonitorToggle(){
+  if(!mxMenuCtx)return;
+  const ctx=mxMenuCtx;mxMenuCtx=null;$('mxMenu').style.display='none';
+  if(monitored.has(ctx.key)){
+    stopMonTimer(ctx.key,false);toast('已关闭监视 '+ctx.ch);
+  }else{
+    monitored.add(ctx.key);applyMonitorCells();toast('已打开监视 '+ctx.ch);
+  }
+}
+document.addEventListener('click',()=>{const m=$('mxMenu');if(m)m.style.display='none';});
+
+async function loadMatrix(){
+  const [jm,jc]=await Promise.all([api('getRouteMatrix'),api('getChannelList')]);
+  if(jm.code!==0){toast('矩阵接口失败: '+jm.msg);return;}
+  const d=jm.data||{};
+  const chs=(jc.data||[]).map(c=>c.key);
+  (d.channels||[]).forEach(k=>{if(chs.indexOf(k)<0)chs.push(k);});
+  const srcs=(d.sources||[]).map(s=>({
+    id:String(s.id||s.key||s.name||''),
+    name:String(s.name||s.label||s.id||s.key||'')
+  })).filter(s=>s.id);
+  const edges=d.edges||[];
+  const roleOf=(sid,k)=>{
+    const e=edges.find(x=>String(x.src||x.source||x.src_id||'')===String(sid)
+      && String(x.channel||x.ch||x.key||'')===String(k));
+    if(!e)return '';
+    let rr=e.role;
+    if(rr&&typeof rr==='object')rr=rr.role||rr.name||'';
+    const r=String(rr||'').toLowerCase();
+    if(r==='primary'||e.active===true)return 'primary';
+    if(r==='backup')return 'backup';
+    return r||'bound';
+  };
+  $('mxHint').textContent=srcs.length+' 来源 × '+chs.length+' 通道 · 右键格子开/关监视';
+  document.querySelector('#mxTable thead').innerHTML='<tr><th>来源 ＼ 通道</th>'+chs.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr>';
+  const tb=document.querySelector('#mxTable tbody');
+  if(!srcs.length||!chs.length){tb.innerHTML='<tr><td colspan="'+(chs.length+1)+'" class="muted">暂无来源或通道</td></tr>';}
+  else{
+    tb.innerHTML=srcs.map(s=>'<tr><td>'+esc(s.name)+'</td>'+chs.map(k=>{
+      const role=roleOf(s.id,k);
+      const label=role==='primary'?'主源':role==='backup'?'备源':'绑定';
+      const cls=role==='primary'?'green':role==='backup'?'amber':'muted';
+      return `<td class="mxcell ${cls}" data-src="${esc(s.id)}" data-ch="${esc(k)}" data-role="${esc(role)}" onclick="mxClick(this)" oncontextmenu="return mxMenu(event,this)"><img class="cellmon" alt=""><span class="monbadge">▣ 监视中</span><span class="mxlabel">${esc(label)}</span></td>`;
+    }).join('')+'</tr>').join('');
+  }
+  applyMonitorCells();
+  $('foKey').innerHTML=chs.map(k=>'<option value="'+esc(k)+'">'+esc(k)+'</option>').join('')||'<option value="">（无通道）</option>';
+}
+async function mxClick(el){
+  const src=el.dataset.src||'',channel=el.dataset.ch||'',role=el.dataset.role||'';
+  let r;
+  if(!role)r=await api('bindSource',{src,channel,role:'primary'});
+  else if(role==='primary')r=await api('bindSource',{src,channel,role:'backup'});
+  else r=await api('unbindSource',{src,channel});
+  toast(r.code===0?'矩阵已更新':'失败: '+r.msg);setTimeout(loadMatrix,600);
+}
+async function failover(){const k=$('foKey').value;if(!k)return toast('请先选择通道');const r=await api('failoverChannel',{channel:k});toast(r.code===0?'已切换到备源':'失败: '+r.msg);setTimeout(loadMatrix,700);}
+
+/* ============ ⑤ WEB 管理 ============ */
+async function apiCall(name){if(name==='version'){const r=await api('version');$('apiMeta').textContent=JSON.stringify(r.data||r);return;}loadApis();}
+async function loadApis(){
+  const r=await api('getApiList');if(r.code!==0){toast('API 列表失败: '+r.msg);return;}
+  const list=r.data||[];
+  $('webState').innerHTML='<span class="dot on"></span> HTTP 服务运行中 · 共 <b class="green">'+list.length+'</b> 个 REST API';
+  $('apiMeta').textContent='当前页面即 WEB 管理端；以下接口均由程序端与 WEB 端共用。';
+  document.querySelector('#apiTable tbody').innerHTML=list.map((a,i)=>
+    `<tr><td>${i+1}</td><td style="cursor:pointer;color:var(--cy)" onclick="copyApi('${jsa(a)}')">${esc(a)}</td></tr>`).join('');
+}
+function copyApi(p){copy(location.protocol+'//'+location.host+p);}
+
+/* ============ ⑥ 地址与拉流 + 专门播放器 ============ */
+let addrRecommended='';
+async function fillAddrKeys(){
+  const j=await api('getChannelList');if(j.code!==0)return;
+  const chs=j.data||[];
+  $('addrKey').innerHTML=chs.map(c=>'<option value="'+esc(c.key)+'">'+esc(c.key)+'</option>').join('')||'<option value="">（无通道）</option>';
+  if(chs.length)loadAddress();
+}
+async function loadAddress(){
+  const key=$('addrKey').value;if(!key){$('addrText').textContent='暂无通道';addrRecommended='';return;}
+  const j=await api('getAddressBook',{key});
+  if(j.code!==0){$('addrText').textContent='读取失败: '+j.msg;addrRecommended='';return;}
+  const d=j.data||{};
+  // 推荐地址恒为 HTTP-TS：TS 总线是所有输出的基础，未启用 FLV/HLS 时也不会 404。
+  addrRecommended=d.recommended||(d.pull&&d.pull['http-ts'])||'';
+  $('addrRecommended').innerHTML=addrRecommended
+    ? '▶ 推荐播放地址（HTTP-TS，恒可用，点此复制）：<b class="recaddr" onclick="copyRecommended()">'+esc(addrRecommended)+'</b>'
+    : '<span class="amber">未取到推荐地址，请确认通道已启动</span>';
+  const lines=['AI-VOX3 通道地址簿  '+key,'='.repeat(66)];
+  if(addrRecommended)lines.push('★ 推荐播放 (HTTP-TS): '+addrRecommended);
+  function walk(o,prefix){if(!o||typeof o!=='object')return;for(const k in o){
+    if(k==='recommended'||k==='commands')continue;   // 已在上方单列，避免重复
+    const v=o[k];
+    if(typeof v==='string'&&/:\/\//.test(v))lines.push((prefix?prefix+' · ':'')+k+': '+v);
+    else if(v&&typeof v==='object')walk(v,prefix?prefix+' · '+k:k);}}
+  walk(d,'');
+  const cmds=d.commands||{};
+  if(cmds['VLC 播放'])lines.push('VLC  命令: '+cmds['VLC 播放']);
+  if(cmds['ffplay 低延迟'])lines.push('ffplay命令: '+cmds['ffplay 低延迟']);
+  if(lines.length<=2)lines.push(JSON.stringify(d,null,2));
+  $('addrText').textContent=lines.join('\n');
+}
+function copyAddr(){copy($('addrText').textContent);}
+function copyRecommended(){
+  if(!addrRecommended){toast('暂无推荐地址，请先启动通道');return;}
+  copy(addrRecommended);
+}
+function addrChanged(){
+  loadAddress();
+  if($('playerMask').classList.contains('on'))openPlayer();
+}
+
+/* 内置播放器：基于 getSnapshot 连续抓帧大图。
+   无 CDN / 无插件；定时器、in-flight fetch、blob URL 全都有清理，切页/关闭不泄漏。 */
+const PL={timer:0,busy:false,abort:null,on:false,seq:0};
+function playerState(t){$('playerState').textContent=t;}
+async function openPlayer(){
+  const key=$('addrKey').value;if(!key){toast('请先选择一个通道');return;}
+  const j=await api('getAddressBook',{key});
+  const d=j.data||{};
+  const u=(j.code===0)?(d.recommended||(d.pull&&d.pull['http-ts'])||''):'';
+  if(!u){toast('未取到 HTTP-TS 地址，请确认通道已启动');return;}
+  $('playerCh').textContent=key;
+  $('playerUrl').value=u;
+  $('playerVlc').value='vlc --network-caching=300 "'+u+'"';
+  $('playerFf').value='ffplay -fflags nobuffer -flags low_delay "'+u+'"';
+  $('playerImg').removeAttribute('src');$('playerImg').style.display='none';
+  $('playerHint').style.display='block';$('playerHint').textContent='正在取帧…';
+  PL.on=true;PL.seq++;PL.busy=false;
+  $('playerToggle').textContent='⏸ 暂停';
+  openMask('playerMask');
+  clearInterval(PL.timer);PL.timer=setInterval(playerGrab,1100);
+  playerState('准备中…');playerGrab();
+}
+function closePlayer(){
+  PL.on=false;PL.seq++;PL.busy=false;
+  clearInterval(PL.timer);PL.timer=0;
+  if(PL.abort){try{PL.abort.abort();}catch(e){}PL.abort=null;}
+  const img=$('playerImg'),old=img?img.src:'';
+  if(img){img.removeAttribute('src');img.style.display='none';}
+  if(old&&old.indexOf('blob:')===0)URL.revokeObjectURL(old);
+  closeMask('playerMask');
+}
+function playerToggle(){
+  PL.on=!PL.on;
+  $('playerToggle').textContent=PL.on?'⏸ 暂停':'▶ 继续';
+  if(PL.on)playerGrab();else playerState('已暂停连续取帧');
+}
+async function playerGrab(){
+  if(!PL.on||PL.busy)return;
+  const key=$('addrKey').value;if(!key)return;
+  const seq=PL.seq;
+  PL.busy=true;
+  const ac=new AbortController();PL.abort=ac;
+  try{
+    const u='/index/api/getSnapshot?key='+encodeURIComponent(key)+'&w=960&h=540&_t='+Date.now();
+    const r=await fetch(u,{cache:'no-store',signal:ac.signal});
+    if(seq!==PL.seq||!PL.on)return;                 // 关闭/切换后的迟到响应丢弃
+    const ct=r.headers.get('content-type')||'';
+    if(!r.ok||ct.indexOf('image/')<0){
+      let m='无画面';try{const j=await r.json();m=j.msg||m;}catch(e){}
+      if(/busy/i.test(m))return;   // 抓帧闸门忙：静默跳过，下个 tick 自动重试
+      playerState('取帧失败: '+String(m).slice(0,60));return;
+    }
+    const blob=await r.blob();
+    if(seq!==PL.seq||!PL.on)return;
+    const img=$('playerImg'),old=img.src,url=URL.createObjectURL(blob);
+    img.src=url;img.style.display='block';
+    $('playerHint').style.display='none';
+    if(old&&old.indexOf('blob:')===0)URL.revokeObjectURL(old);
+    playerState('画面正常 · '+new Date().toLocaleTimeString());
+  }catch(e){
+    if(!ac.signal.aborted)playerState('取帧异常: '+String(e).slice(0,60));
+  }finally{
+    PL.busy=false;if(PL.abort===ac)PL.abort=null;
+  }
+}
+
+/* ============ ⑦ 系统与日志 ============ */
+async function cfgOp(op){const r=await api(op);$('cfgMeta').textContent=r.code===0?op+' 成功':op+' 失败: '+r.msg;toast($('cfgMeta').textContent);
+  // 加载配置后后端状态已变，必须刷新各页数据，否则界面仍显示旧配置造成误判。
+  if(r.code===0&&(op==='loadConfig'||op==='resetConfig')){
+    setTimeout(()=>{if(typeof loadDashboard==='function')loadDashboard();
+      if(typeof loadSources==='function')loadSources();
+      if(typeof loadChannels==='function')loadChannels();},300);
+  }
+}
+async function loadEvents(){
+  const r=await api('getHookEvents',{n:60});if(r.code!==0){toast('事件失败: '+r.msg);return;}
+  const list=r.data||[];
+  document.querySelector('#evtTable tbody').innerHTML=list.length?list.slice().reverse().map(e=>
+    `<tr><td>${esc(e.time||e.ts||'-')}</td><td>${esc(e.hook||e.event||e.type||'-')}</td><td>${esc(JSON.stringify(e.data||e.params||e))}</td></tr>`).join('')
+    :'<tr><td colspan="3" class="muted">暂无事件</td></tr>';
+}
+
+/* ============ v11 缓存管理 ============ */
+function fmtBytes(n){n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB';}
+function fmtTime(ts){if(!ts)return '-';const d=new Date(ts*1000);return isNaN(d)?'-':d.toLocaleString('zh-CN',{hour12:false});}
+async function loadCache(){
+  const r=await api('getCacheInfo');if(r.code!==0){toast('缓存统计失败: '+r.msg);return;}
+  const d=r.data||{},cats=d.categories||{},labels=d.labels||{};
+  $('cacheTotal').textContent=(d.total_files||0)+' 个文件 · '+fmtBytes(d.total_bytes);
+  const keys=Object.keys(labels);
+  document.querySelector('#cacheTable tbody').innerHTML=keys.map(k=>{
+    const c=cats[k]||{count:0,bytes:0,oldest:0};
+    return `<tr><td>${esc(labels[k]||k)}</td><td>${c.count||0}</td><td>${fmtBytes(c.bytes)}</td>`+
+      `<td>${fmtTime(c.oldest)}</td><td><button class="btn" onclick="cleanCache(false,'${k}')">清理</button></td></tr>`;
+  }).join('');
+  const cfg=d.config||{};
+  $('ccEnabled').checked=!!cfg.enabled;
+  $('ccKeep').value=cfg.keep_minutes!=null?cfg.keep_minutes:30;
+  $('ccMax').value=cfg.max_mb!=null?cfg.max_mb:512;
+  $('ccInterval').value=cfg.interval_sec!=null?cfg.interval_sec:300;
+  const lr=d.last_result||{};
+  if(lr.deleted!=null)$('cacheMeta').textContent='上次清理：删除 '+lr.deleted+' 个 / 释放 '+fmtBytes(lr.bytes)+(lr.errors?' · 失败 '+lr.errors+' 个':'');
+}
+async function cleanCache(force,cat){
+  if(force&&!confirm('强制清空将删除全部缓存文件（含正在使用的分片），可能导致播放中断。确定继续？'))return;
+  const p=force?{force:1}:(cat?{categories:cat}:{});
+  const r=await api('cleanCache',p);
+  if(r.code!==0){toast('清理失败: '+r.msg);return;}
+  const d=r.data||{};
+  toast('已删除 '+(d.deleted||0)+' 个，释放 '+fmtBytes(d.bytes));
+  loadCache();
+}
+async function saveCacheCfg(){
+  const p={enabled:$('ccEnabled').checked?'1':'0',keep_minutes:$('ccKeep').value,
+    max_mb:$('ccMax').value,interval_sec:$('ccInterval').value};
+  const r=await api('setCacheConfig',p);
+  $('cacheMeta').textContent=r.code===0?'策略已保存':('保存失败: '+r.msg);
+  toast($('cacheMeta').textContent);
+}
+
+/* ============ v10.2 运行资源 ============ */
+async function loadRes(){
+  const r=await api('getDashboard');
+  if(r.code!==0){$('resMeta').textContent='读取失败: '+(r.msg||'');return;}
+  const d=r.data||{};
+  const procs=(d.ffmpeg_procs==null?'--':d.ffmpeg_procs);
+  $('resBadge').textContent='ffmpeg '+procs+' 个进程';
+  $('resMeta').textContent='版本 '+(d.version||'-')+' · 运行通道 '+(d.streams_running||0)+'/'+(d.streams_total||0)+
+    ' · 观众 '+(d.readers||0)+' · 带宽 '+(d.bytes_speed_mbps||0)+' Mb/s · ffmpeg 进程 '+procs+' 个'+
+    '（每通道 1 个编码 + 按需转封装）';
+}
+
+/* ============ 定时刷新 ============ */
+setInterval(()=>{if($('sec-dashboard').classList.contains('on'))loadDashboard();},2000);
+loadDashboard(); loadApis();
+</script>
+</body>
+</html>

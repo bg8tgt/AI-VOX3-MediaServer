@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 构建产物与二进制交付物
+build/
+dist/
+*.exe
+*.msi
+*.zip
+*.7z
+*.spec.bak
+
+# 运行生成物
+*.log
+*.tmp
+*.bak
+*.bak_v*
+*_tmp_*.ts
+*_tmp_*.mp4
+gui_pid.txt
+_gui_pid.txt
+
+# 本地 IDE / 系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

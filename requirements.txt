@@ -1,0 +1,5 @@
+# AI-VOX3 源码运行依赖
+# 桌面控制台使用 Python 3.13 + tkinter；ffmpeg/ffplay 需单独安装并放入 PATH 或程序目录。
+
+# 预览抓帧 / 屏幕相关能力需要 Pillow
+Pillow>=10.0.0
